@@ -11,7 +11,7 @@ Before writing or modifying any code in this repo, read `/docs/` in order:
 5. `docs/07-ai-contracts.md` — the three AI operations: prompts, schemas, validation, retry policy
 6. `docs/08-skill-evolution.md` — the skill-assessment algorithm (the core intelligence loop)
 
-**These documents are the source of truth.** `server/` is implemented against the design milestone-by-milestone (M2.1–M4.5 and M5.1–M5.7 CLOSED; see `ROADMAP.md`). `client/` is still the pre-design prototype — it does NOT define the target architecture and awaits frontend integration (M7). Where existing code conflicts with `/docs/`, the docs win. See `ROADMAP.md` for what's been completed.
+**These documents are the source of truth.** `server/` is implemented against the design milestone-by-milestone (M2.1–M4.5, M5.1–M5.7, and M6 CLOSED; see `ROADMAP.md`). `client/` frontend integration (M7) is in progress: auth, analytics, resume, and interview services are real API calls and the dead mock code (`mockData.js`, `createMockResponse`) has been deleted — see `ROADMAP.md` M7 row. Where existing code conflicts with `/docs/`, the docs win. See `ROADMAP.md` for what's been completed.
 
 ## Non-negotiable rules (violating these breaks the architecture, not just style)
 
@@ -49,7 +49,7 @@ Each module: `controller → service → routes → validation`. Controllers are
 
 ## Current status
 
-See `ROADMAP.md` for what exists and what's next. Backend milestones M2.1–M4.5, M5.1–M5.7 and M6 are CLOSED (M5.7 = AI provider failover per `docs/16`; M6 = storage per `docs/06`, delivered per `docs/17`); the current milestone is M7 (frontend integration). `client/` remains the pre-design prototype — don't assume it matches the design.
+See `ROADMAP.md` for what exists and what's next. Backend milestones M2.1–M4.5, M5.1–M5.7 and M6 are CLOSED (M5.7 = AI provider failover per `docs/16`; M6 = Supabase storage per `docs/06`, delivered per `docs/17`); the current milestone is M7 (frontend integration, in progress). `client/` services are real API calls and the mock layer is deleted — don't reintroduce mock fallbacks. CI runs on GitHub Actions (`.github/workflows/ci.yml`); deployment is M8 (manual scaffold in `.github/workflows/deploy.yml`).
 
 
 ## Canonical design rule

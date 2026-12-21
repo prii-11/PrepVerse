@@ -1,5 +1,7 @@
 # Brain
 
+> **⚠️ Historical (pre-M7 prototype notes).** This file describes the client as it was before frontend integration: mock-first services, no backend in-repo. That is no longer true — services in `src/services/` are real API calls (mock layer deleted), and the backend lives in `../server/`. Canonical status: `../ROADMAP.md` (M7 in progress, M8 next). Design source of truth: `../docs/`. Treat everything below as history, not architecture.
+
 Single-source architecture notes for the client app. This document is intentionally conservative: if something is not present in the repository, it is marked as unknown instead of inferred.
 
 ## Project Purpose
@@ -18,7 +20,7 @@ Core runtime shape:
 
 Routing is handled by React Router. Authenticated screens are protected by `ProtectedRoute`, which reads auth state from `AuthContext`. The authenticated shell uses `MainLayout` with shared navbar, sidebar, content outlet, and footer. Public auth screens use `AuthLayout`. The landing page is separate at `/`.
 
-The app uses a mock-first service layer. `src/services/*.js` exposes asynchronous functions that resolve demo data through `createMockResponse`. `src/services/api.js` is an Axios client prepared for a future backend, but the repository does not currently include a real API server.
+The app uses a real service layer. `src/services/*.js` exposes asynchronous functions that call the backend through `src/services/api.js` (Axios, Bearer token in module state). *(Supersedes the original mock-first description: `createMockResponse` and `mockData.js` were deleted in M7 cleanup.)*
 
 ## Folder Responsibilities
 
@@ -97,12 +99,10 @@ If a future backend is added, `src/services/api.js` is already prepared to send 
 
 No database schema, migrations, ORM models, or persistence layer are present.
 
-Known data structures are in-memory/demo only:
+Known data structures *(historical — demo structures since deleted with `mockData.js`)*:
 
 - `AuthContext.user`
 - `UserContext.profile`
-- `DEMO_USER`, `DEMO_WEAK_AREAS`, `DEMO_STEPS`
-- mock response payloads from service modules
 
 Relationships, indexes, and storage strategy are unknown because no database exists in the repository.
 
@@ -187,7 +187,7 @@ No ESLint, Prettier, or TypeScript config is present, so lint/format rules are u
 - Route guarding with `ProtectedRoute`.
 - Layout wrappers for shell reuse (`AuthLayout`, `MainLayout`).
 - Feature folders containing a page component plus smaller cards/widgets.
-- Mock services using `createMockResponse` to keep async signatures stable.
+- Real services in `src/services/` wrapping `api.js` calls with async signatures. *(Formerly mock services via `createMockResponse` — deleted.)*
 - Shared UI primitives in `src/components/common`.
 
 ## Error Handling

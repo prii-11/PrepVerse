@@ -204,26 +204,32 @@ flowchart TD
 
 ### Prerequisites
 - Node.js 20+
-- MongoDB 6+ (local or Atlas)
-- Google Gemini API key
-- Azure Document Intelligence endpoint/key (optional — local fallback available)
+- MongoDB 6+ (local or Atlas) — replica set required in production (SkillProfileService transactions)
+- Google Gemini API key (required from M5)
+- Supabase project + private `resumes` bucket (required from M6)
+- Azure Document Intelligence endpoint/key (optional — local extraction fallback available)
 
 ### Environment Variables
 
-**Server** (`server/.env`)
+**Server** (`server/.env` — copy `server/.env.example`; `config/env.js` fail-fasts on missing required vars)
 ```env
-PORT=4000
-MONGODB_URI=mongodb://localhost:27017/prepverse
-JWT_SECRET=your-secret-min-32-chars
-GEMINI_API_KEY=your-gemini-key
-AZURE_DI_ENDPOINT=https://<resource>.cognitiveservices.azure.com/
-AZURE_DI_KEY=your-azure-key
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/prepverse
+CLIENT_ORIGIN=http://localhost:5173
+JWT_ACCESS_SECRET=change-me-in-production
+GEMINI_API_KEY=your_gemini_api_key
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_KEY=your_supabase_service_key
+SUPABASE_BUCKET=resumes
+# Optional: AI failover chain (M5.7), Azure DI extraction fallback (docs/21) — see server/.env.example
 ```
 
-**Client** (`client/.env`)
+**Client** (`client/.env` — copy `client/.env.example`; optional in dev, required for production builds)
 ```env
-VITE_API_BASE=http://localhost:4000/api/v1
+VITE_API_BASE_URL=/api/v1
 ```
+
+> **macOS note:** port 5000 is taken by the AirPlay Receiver (Control Center) on modern macOS, returning HTTP 403. Either disable AirPlay Receiver (System Settings → General → AirDrop & Handoff → AirPlay Receiver) or run the API on another port AND update the Vite dev proxy target in `client/vite.config.js` to match.
 
 ### Install & Run
 
@@ -244,6 +250,8 @@ cd server && npm test
 # Frontend
 cd client && npm test
 ```
+
+CI (`.github/workflows/ci.yml`) runs both suites + the production build on every push/PR. Deployment is manual for now (`.github/workflows/deploy.yml`, M8 scaffold — no host chosen yet).
 
 ---
 
@@ -321,13 +329,14 @@ The [`docs/`](docs/) directory is the **single source of truth** for architectur
 
 | Milestone | Scope | Status |
 |-----------|-------|--------|
-| M2.1–M2.3 | Auth, Users, Core Infrastructure | ✅ Complete |
-| M3 | Resume Upload & Analysis | ✅ Complete |
-| M4 | Interview Lifecycle & Questions | ✅ Complete |
-| M5.1–M5.6 | AI Pipeline, Skill Evolution, Readiness | ✅ Complete |
-| M5.7 | AI Provider Failover | ✅ Complete |
-| M6 | Storage Abstraction & Azure DI | ✅ Complete |
+| M2.1–M2.3 | Backend Foundation, Users (incl. RoleSkillCatalog seed) | ✅ Complete |
+| M3 | Auth (stateless short-lived JWT) | ✅ Complete |
+| M4–M4.5 | Core Domain APIs, Skill Engine (SkillProfileService) | ✅ Complete |
+| M5.1–M5.6 | AI Pipeline (orchestrator, providers, analyzers), Skill Evolution, Readiness | ✅ Complete |
+| M5.7 | AI Provider Failover (Gemini → Groq candidates) | ✅ Complete |
+| M6 | Supabase Storage, resume pipeline (Azure DI = optional extraction fallback) | ✅ Complete |
 | M7 | Frontend Integration | 🚧 In Progress |
+| M8 | Hardening & Deployment | ⬜ Not Started |
 
 See [ROADMAP.md](ROADMAP.md) for detailed breakdown.
 

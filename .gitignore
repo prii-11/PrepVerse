@@ -8,6 +8,7 @@ server/.env
 
 # Build output
 client/dist/
+client/.vite/
 
 # Logs
 *.log

@@ -1,0 +1,90 @@
+# CD — PrepVerse (manual, M8 scaffold)
+#
+# Deployment (M8) has not started and no hosting target is chosen in docs/
+# yet, so this workflow intentionally does NOT auto-deploy. Triggering it
+# manually runs the full CI gates, builds the client, and uploads it as an
+# artifact. To enable real deploys in M8:
+#   1. Choose hosts (API + static client) and document them under docs/.
+#   2. Add the DEPLOY_* repository secrets (and any host-specific secrets).
+#   3. Replace the placeholder deploy step below with the host's deploy
+#      action/commands, gated on the DEPLOY_CONFIGURED env flag.
+# Until then the deploy job is a no-op with a warning — by design, per
+# AGENTS.md ("don't improvise architecture").
+name: Deploy (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (server + client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MONGO_URI: mongodb://localhost:27017/prepverse-test
+      PORT: "5001"
+      CLIENT_ORIGIN: http://localhost:5173
+      JWT_ACCESS_SECRET: ci-test-jwt-secret
+      GEMINI_API_KEY: ci-test-gemini-key
+      GROQ_API_KEY: ci-test-groq-key
+      SUPABASE_URL: https://ci-dummy.supabase.co
+      SUPABASE_KEY: ci-dummy-service-key
+      SUPABASE_BUCKET: resumes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+      - name: Server tests
+        working-directory: server
+        run: |
+          npm ci
+          npm test
+      - name: Client tests + build
+        working-directory: client
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-dist-${{ inputs.environment }}
+          path: client/dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      # True only when real deploy secrets have been configured (see header).
+      DEPLOY_CONFIGURED: ${{ secrets.DEPLOY_HOST != '' }}
+    steps:
+      - name: Deploy (placeholder until M8 picks a target)
+        if: env.DEPLOY_CONFIGURED != 'true'
+        run: |
+          echo "::warning::No deploy target configured (DEPLOY_HOST secret unset)."
+          echo "M8 must choose API + client hosts, document them in docs/, add secrets,"
+          echo "and replace this step. The verified client build is in the workflow artifacts."
+      - name: "Deploy (TODO M8: wire real target here)"
+        if: env.DEPLOY_CONFIGURED == 'true'
+        run: |
+          echo "DEPLOY_HOST is set, but no deploy commands are wired yet (M8 TODO)."
+          echo "Add the host-specific deploy step here, then remove this placeholder."
+          exit 1

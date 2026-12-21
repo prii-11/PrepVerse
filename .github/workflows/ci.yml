@@ -1,0 +1,79 @@
+# CI — PrepVerse
+# Runs the full server + client suites and the production client build on
+# every push to main and every pull request. Mirrors the local gates:
+#   server: npm test        (node:test + mongodb-memory-server, no real
+#                            Gemini/Supabase/Mongo calls — tests self-provision
+#                            dummy env; values below are placeholders only)
+#   client: npm test + npm run build
+# fetch-depth: 0 is REQUIRED for the server job: several tests assert that
+# specific milestone commits are ancestors of HEAD (git-guard invariants in
+# server/tests/m5.1-ai-infra.test.js) — a shallow checkout would fail them.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    env:
+      # Placeholder CI-only values. Test files assign their own dummy env
+      # before requiring config (env.js fail-fasts without these names, and
+      # config/storage.js rejects your_* placeholders). No real secrets here.
+      MONGO_URI: mongodb://localhost:27017/prepverse-test
+      PORT: "5001"
+      CLIENT_ORIGIN: http://localhost:5173
+      JWT_ACCESS_SECRET: ci-test-jwt-secret
+      GEMINI_API_KEY: ci-test-gemini-key
+      GROQ_API_KEY: ci-test-groq-key
+      SUPABASE_URL: https://ci-dummy.supabase.co
+      SUPABASE_KEY: ci-dummy-service-key
+      SUPABASE_BUCKET: resumes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run server tests
+        run: npm test
+
+  client:
+    name: Client tests + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run client tests
+        run: npm test
+      - name: Production build
+        run: npm run build
