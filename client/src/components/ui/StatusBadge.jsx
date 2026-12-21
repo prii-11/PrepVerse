@@ -26,16 +26,21 @@ const STYLES = {
   FAILED: 'bg-danger-soft text-danger',
 };
 
-export default function StatusBadge({ status, className }) {
+export default function StatusBadge({ status, className, size = 'sm' }) {
+  const sizeMap = {
+    sm: 'px-2.5 py-0.5 text-xs rounded',
+    md: 'px-3 py-1 text-sm rounded',
+  };
+
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        STYLES[status] || STYLES.CREATED,
+        `inline-flex items-center rounded ${sizeMap[size]}`,
+        STYLES[status],
         className,
       )}
     >
-      {LABELS[status] || status}
+      {LABELS[status]}
     </span>
   );
 }
